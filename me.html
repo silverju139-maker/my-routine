@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#0f3d3a">
+<title>나의 2주 챌린지</title>
+<link href="https://fonts.googleapis.com/css2?family=Gmarket+Sans:wght@500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script>
+firebase.initializeApp({
+  apiKey:"AIzaSyD8qlxN9Bv5VQUAc33ak-iMY20A9Hm1Jyc",
+  authDomain:"my-routine-6c65a.firebaseapp.com",
+  projectId:"my-routine-6c65a",
+  storageBucket:"my-routine-6c65a.firebasestorage.app",
+  messagingSenderId:"919928475674",
+  appId:"1:919928475674:web:7105269ecc5e192f4181a3"
+});
+var db=firebase.firestore();
+</script>
+<style>
+:root{--bg:#f2f7f4;--card:#fff;--pine:#0f3d3a;--pine2:#1d6b63;--sun:#f2a900;--line:#d9e6e0;--mute:#5f7a74;--ok:#1d9a6c;--bad:#d9534f}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:#14302c;font-family:'Noto Sans KR',sans-serif;font-size:15px;padding-bottom:84px}
+.hd{background:var(--pine);color:#fff;padding:22px 18px 18px}
+.hd-top{display:flex;justify-content:space-between;align-items:flex-end}
+.day{font-family:'Gmarket Sans';font-size:2.2rem;font-weight:700;line-height:1}
+.date{font-size:.8rem;opacity:.75;margin-top:6px}
+.pct{font-family:'Gmarket Sans';font-size:1.3rem;color:var(--sun)}
+.pctl{font-size:.7rem;opacity:.75;text-align:right}
+.strip{display:grid;grid-template-columns:repeat(14,1fr);gap:3px;margin-top:16px}
+.strip i{height:26px;border-radius:4px;background:rgba(255,255,255,.14)}
+.strip i.full{background:var(--sun)}
+.strip i.part{background:#7fb8ab}
+.strip i.now{outline:2px solid #fff;outline-offset:1px}
+main{padding:14px 14px 0;display:flex;flex-direction:column;gap:10px}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:14px}
+.card.done{background:#e6f4ee;border-color:#b6dccb}
+.row{display:flex;align-items:center;gap:12px}
+.emo{font-size:1.7rem;width:42px;text-align:center}
+.nm{font-weight:700;flex:1}
+.sub{font-size:.76rem;color:var(--mute);margin-top:2px}
+.timer{font-family:'Gmarket Sans';font-size:2rem;text-align:center;margin:12px 0 4px;color:var(--pine2)}
+.btns{display:flex;gap:8px;margin-top:10px}
+button{font-family:inherit;border:none;cursor:pointer}
+.b{flex:1;padding:12px;border-radius:11px;font-weight:700;font-size:.9rem;background:var(--pine);color:#fff}
+.b.alt{background:#e3eeea;color:var(--pine)}
+.b.sun{background:var(--sun);color:#3b2a00}
+.lnk{background:none;color:var(--mute);font-size:.74rem;text-decoration:underline;padding:6px 0}
+.thumb{width:100%;max-height:170px;object-fit:cover;border-radius:10px;margin-top:10px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cell{aspect-ratio:1;border-radius:10px;border:1.5px solid var(--line);background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:.7rem;color:var(--mute)}
+.cell b{font-family:'Gmarket Sans';font-size:.95rem;color:#14302c}
+.cell.full{background:var(--sun);border-color:var(--sun)}.cell.full,.cell.full b{color:#3b2a00}
+.cell.part{background:#cfe6df}
+.cell.miss{background:#f6e3e1;border-color:#efc9c6}
+.cell.fut{opacity:.45}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.st{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:14px}
+.st b{font-family:'Gmarket Sans';font-size:1.5rem;color:var(--pine2);display:block}
+.st span{font-size:.74rem;color:var(--mute)}
+label{font-size:.78rem;font-weight:700;color:var(--mute);display:block;margin:12px 0 5px}
+input[type=text],input[type=date]{width:100%;padding:11px;border:1.5px solid var(--line);border-radius:10px;font:inherit;background:#fbfdfc}
+.rw{background:var(--pine);color:#fff;border-radius:14px;padding:14px;font-size:.88rem;line-height:1.6}
+.rw b{color:var(--sun)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0)}
+nav button{flex:1;padding:12px 0 10px;background:none;color:var(--mute);font-size:.72rem;font-weight:500}
+nav button.on{color:var(--pine);font-weight:700;box-shadow:inset 0 3px 0 var(--sun)}
+nav span{display:block;font-size:1.3rem;margin-bottom:2px}
+#cam{display:none;position:fixed;inset:0;background:#000;z-index:50;flex-direction:column}
+#cam.open{display:flex}
+#cam video{flex:1;width:100%;min-height:0;object-fit:cover}
+.cam-b{display:flex;align-items:center;justify-content:space-between;padding:18px 24px calc(18px + env(safe-area-inset-bottom,0px));background:#000}
+.cam-b .b{flex:none;width:84px}
+.cam-sp{width:84px}
+.shutter{width:70px;height:70px;border-radius:50%;background:#fff;border:5px solid var(--sun)}
+.trow{display:flex;gap:6px;margin-bottom:6px}
+.trow input[type=text]{flex:1;min-width:0}
+.trow input[type=text].em{flex:none;width:52px;text-align:center;font-size:1.2rem;padding:8px 4px}
+.ic{flex:none;width:34px;border-radius:9px;background:#e3eeea;color:var(--pine);font-size:.8rem}
+.ic.del{background:#f6e3e1}
+.toast{position:fixed;bottom:96px;left:50%;transform:translateX(-50%);background:#14302c;color:#fff;padding:9px 16px;border-radius:20px;font-size:.82rem;opacity:0;transition:opacity .25s;pointer-events:none}
+.toast.show{opacity:1}
+#dlg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:60;align-items:center;justify-content:center;padding:24px}
+#dlg.open{display:flex}
+.dlg-box{background:#fff;border-radius:16px;padding:20px;width:100%;max-width:340px}
+#dlg-m{white-space:pre-line;line-height:1.6;font-size:.92rem}
+</style>
+</head>
+<body>
+<div class="hd">
+  <div class="hd-top">
+    <div><div class="day" id="hd-day">-</div><div class="date" id="hd-date"></div></div>
+    <div><div class="pct" id="hd-pct">0%</div><div class="pctl">2주 달성률</div></div>
+  </div>
+  <div class="strip" id="strip"></div>
+</div>
+<main id="main"></main>
+<nav>
+  <button data-t="today"><span>✅</span>오늘</button>
+  <button data-t="grid"><span>📅</span>달성</button>
+  <button data-t="set"><span>⚙️</span>설정</button>
+</nav>
+<div id="cam"><video id="cam-v" playsinline muted autoplay></video><div class="cam-b"><button class="b alt" onclick="cancelCam()">취소</button><button class="shutter" onclick="snap()" aria-label="촬영"></button><div class="cam-sp"></div></div></div>
+<div id="dlg"><div class="dlg-box"><div id="dlg-m"></div><div class="btns"><button class="b alt" onclick="dlgGo(false)">취소</button><button class="b" style="background:var(--bad)" onclick="dlgGo(true)">확인</button></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+var DEF=[
+  {id:'work',emoji:'💼',name:'업무·콘텐츠'},
+  {id:'fit',emoji:'💪',name:'운동·건강'},
+  {id:'study',emoji:'📚',name:'공부·자기계발'}
+];
+var S={startDate:'',reward100:'',reward85:'',tasks:DEF};
+var days={}, tab='today', pend=null, ready=false;
+var timers=JSON.parse(localStorage.getItem('mc_timers')||'{}');
+Object.keys(timers).forEach(function(k){if(Date.now()-timers[k]>432e5)delete timers[k]});
+
+function $(id){return document.getElementById(id)}
+function pad(n){return n<10?'0'+n:''+n}
+function dk(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function parse(s){var p=s.split('-');return new Date(+p[0],+p[1]-1,+p[2])}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function fmt(s){s=Math.max(0,Math.round(s));return pad(Math.floor(s/3600))+':'+pad(Math.floor(s%3600/60))+':'+pad(s%60)}
+var dlgOk=null;
+function ask(msg,ok){$('dlg-m').textContent=msg;dlgOk=ok;$('dlg').classList.add('open')}
+function dlgGo(y){$('dlg').classList.remove('open');var f=dlgOk;dlgOk=null;if(y&&f)f()}
+function toast(m){var t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show')},2200)}
+var TODAY=dk(new Date());
+
+function dayNo(){return S.startDate?Math.floor((parse(TODAY)-parse(S.startDate))/864e5)+1:0}
+function recOf(key,id){return ((days[key]||{}).tasks||{})[id]||{}}
+function dateAt(i){var d=parse(S.startDate);d.setDate(d.getDate()+i);return d}
+function doneCount(key){var c=0;S.tasks.forEach(function(t){if(recOf(key,t.id).done)c++});return c}
+
+function stats(){
+  var n=Math.min(Math.max(dayNo(),0),14),tot=S.tasks.length,done=0,perfect=0,sec=0,streak=0,i;
+  for(i=0;i<n;i++){
+    var k=dk(dateAt(i)),c=doneCount(k);done+=c;if(c===tot)perfect++;
+    S.tasks.forEach(function(t){sec+=recOf(k,t.id).seconds||0});
+  }
+  for(i=n-1;i>=0;i--){
+    var c2=doneCount(dk(dateAt(i)));
+    if(c2===tot)streak++;else if(i===n-1&&dk(dateAt(i))===TODAY)continue;else break;
+  }
+  return {n:n,pct:n?Math.round(done/(n*tot)*100):0,perfect:perfect,min:Math.round(sec/60),streak:streak};
+}
+
+function head(){
+  var n=dayNo(),s=stats(),w=['일','월','화','수','목','금','토'],d=new Date();
+  $('hd-day').textContent=n<1?'시작 전':n>14?'챌린지 종료':'Day '+n+' / 14';
+  $('hd-date').textContent=(d.getMonth()+1)+'월 '+d.getDate()+'일 ('+w[d.getDay()]+')';
+  $('hd-pct').textContent=s.pct+'%';
+  var h='';
+  for(var i=0;i<14;i++){
+    var k=S.startDate?dk(dateAt(i)):'',c=k?doneCount(k):0,cls='';
+    if(k&&i<s.n){cls=c===S.tasks.length?'full':c>0?'part':''}
+    if(i+1===n)cls+=' now';
+    h+='<i class="'+cls+'"></i>';
+  }
+  $('strip').innerHTML=h;
+}
+
+function todayHtml(){
+  var h='',rid=runningId();
+  S.tasks.forEach(function(t){
+    var r=recOf(TODAY,t.id),run=timers[t.id];
+    if(r.done){
+      h+='<div class="card done"><div class="row"><div class="emo">'+t.emoji+'</div><div class="nm">'+esc(t.name)+'<div class="sub">완료 · '+(r.seconds?fmt(r.seconds):'타이머 없이 체크')+'</div></div><div style="font-size:1.4rem">✅</div></div>'+
+        (r.photo?'<img class="thumb" src="'+r.photo+'">':'')+
+        '<button class="lnk" onclick="undo(\''+t.id+'\')">되돌리기</button></div>';
+    }else if(run){
+      h+='<div class="card"><div class="row"><div class="emo">'+t.emoji+'</div><div class="nm">'+esc(t.name)+'<div class="sub">진행 중</div></div></div>'+
+        '<div class="timer" data-t="'+t.id+'">00:00:00</div>'+
+        '<div class="btns"><button class="b sun" onclick="finish(\''+t.id+'\')">📸 완료 인증 (촬영)</button></div></div>';
+    }else{
+      h+='<div class="card"><div class="row"><div class="emo">'+t.emoji+'</div><div class="nm">'+esc(t.name)+'<div class="sub">아직 시작 전</div></div></div>'+
+        '<div class="btns">'+(rid?'<button class="b alt" disabled style="opacity:.55">다른 항목 진행 중</button>':'<button class="b" onclick="start(\''+t.id+'\')">▶ 시작</button>')+'</div></div>';
+    }
+  });
+  var c=doneCount(TODAY);
+  if(c===S.tasks.length)h+='<div class="rw"><b>오늘 '+S.tasks.length+'개 모두 완료!</b> 내일도 이어가요.</div>';
+  return h;
+}
+
+function gridHtml(){
+  var s=stats(),n=dayNo(),h='<div class="stats">'+
+    '<div class="st"><b>'+s.pct+'%</b><span>달성률</span></div>'+
+    '<div class="st"><b>'+s.perfect+'일</b><span>전체 완료한 날</span></div>'+
+    '<div class="st"><b>'+s.streak+'일</b><span>연속 완료</span></div>'+
+    '<div class="st"><b>'+s.min+'분</b><span>총 집중 시간</span></div></div>';
+  h+='<div class="card"><div class="grid">';
+  for(var i=0;i<14;i++){
+    var d=dateAt(i),k=dk(d),c=doneCount(k),cls='cell';
+    if(i+1>n)cls+=' fut';else if(c===S.tasks.length)cls+=' full';else if(c>0)cls+=' part';else if(i+1<n)cls+=' miss';
+    h+='<div class="'+cls+'"><b>'+(i+1)+'</b>'+(d.getMonth()+1)+'/'+d.getDate()+'</div>';
+  }
+  h+='</div></div>';
+  var r=s.pct>=100?S.reward100:s.pct>=85?S.reward85:'';
+  h+='<div class="rw">'+(r?'지금 기준 보상: <b>'+esc(r)+'</b>':'100%면 <b>'+esc(S.reward100||'보상 미설정')+'</b>, 85% 이상이면 <b>'+esc(S.reward85||'보상 미설정')+'</b>')+'</div>';
+  return h;
+}
+
+var D=[],DS={};
+function openSet(){D=JSON.parse(JSON.stringify(S.tasks));DS={start:S.startDate,r100:S.reward100,r85:S.reward85}}
+function syncD(){
+  D=D.map(function(t,i){var e=$('f-e'+i),n=$('f-t'+i);return {id:t.id,emoji:e?e.value.trim():t.emoji,name:n?n.value:t.name}});
+  if($('f-start')){DS.start=$('f-start').value;DS.r100=$('f-r100').value;DS.r85=$('f-r85').value}
+}
+function addT(){syncD();if(D.length>=8){toast('항목은 최대 8개예요');return}D.push({id:'t'+Date.now().toString(36),emoji:'⭐',name:''});render(true)}
+function delT(i){
+  syncD();if(D.length<=1){toast('항목은 최소 1개 필요해요');return}
+  ask('"'+(D[i].name||'새 항목')+'" 항목을 삭제할까요?\n지난 기록은 달성률 계산에서 빠져요.',function(){
+    D.splice(i,1);render(true);autoSave();toast('🗑 삭제했어요');
+  });
+}
+function mv(i,d){syncD();var j=i+d;if(j<0||j>=D.length)return;var t=D[i];D[i]=D[j];D[j]=t;render(true);autoSave()}
+function setHtml(){
+  var h='<div class="card"><label style="margin-top:0">시작일 (14일간 진행)</label><input type="date" id="f-start" onchange="autoSave()" value="'+DS.start+'">'+
+    '<label>매일 할 일 (이모지 · 이름)</label>';
+  D.forEach(function(t,i){
+    h+='<div class="trow"><input type="text" class="em" id="f-e'+i+'" onchange="autoSave()" value="'+esc(t.emoji)+'" maxlength="4">'+
+      '<input type="text" id="f-t'+i+'" onchange="autoSave()" value="'+esc(t.name)+'" maxlength="24" placeholder="항목 이름">'+
+      '<button class="ic" onclick="mv('+i+',-1)">▲</button><button class="ic" onclick="mv('+i+',1)">▼</button>'+
+      '<button class="ic del" onclick="delT('+i+')">🗑</button></div>';
+  });
+  h+='<button class="b alt" style="width:100%;margin-top:6px" onclick="addT()">+ 항목 추가</button>'+
+    '<label>보상 · 100% 달성</label><input type="text" id="f-r100" onchange="autoSave()" value="'+esc(DS.r100)+'" maxlength="40" placeholder="예: 갖고 싶던 책 사기">'+
+    '<label>보상 · 85% 이상</label><input type="text" id="f-r85" onchange="autoSave()" value="'+esc(DS.r85)+'" maxlength="40" placeholder="예: 좋아하는 카페 가기">'+
+    '<div class="btns" style="margin-top:16px"><button class="b" onclick="saveSet()">저장하기</button></div></div>'+
+    '<div class="card"><button class="b" style="width:100%;background:#fff;color:var(--bad);border:1.5px solid var(--bad)" onclick="resetAll()">🗑 데이터 초기화</button>'+
+    '<div class="sub" style="margin-top:8px">완료 기록 · 인증 사진 · 집중 시간을 모두 삭제해요. 항목과 보상 설정은 그대로 남아요.</div></div>';
+  return h;
+}
+
+function render(force){
+  if(tab==='set'&&!force)return;
+  head();
+  $('main').innerHTML=tab==='today'?todayHtml():tab==='grid'?gridHtml():setHtml();
+  document.querySelectorAll('nav button').forEach(function(b){b.classList.toggle('on',b.dataset.t===tab)});
+  tick();
+}
+document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){tab=b.dataset.t;if(tab==='set')openSet();render(true)}});
+
+function tick(){
+  document.querySelectorAll('[data-t]').forEach(function(el){
+    if(el.tagName==='BUTTON')return;
+    var st=timers[el.dataset.t];if(st)el.textContent=fmt((Date.now()-st)/1000);
+  });
+}
+setInterval(tick,1000);
+
+function saveTimers(){localStorage.setItem('mc_timers',JSON.stringify(timers))}
+function writeTask(id,obj){
+  var p={tasks:{}};p.tasks[id]=obj;
+  return db.collection('mychallenge_days').doc(TODAY).set(p,{merge:true}).catch(function(){toast('저장 실패 · 연결을 확인해주세요')});
+}
+function runningId(){for(var k in timers){if(S.tasks.some(function(t){return t.id===k})&&!recOf(TODAY,k).done)return k}return null}
+function start(id){
+  if(runningId()){toast('진행 중인 항목을 먼저 완료해주세요');return}
+  timers[id]=Date.now();saveTimers();render();
+}
+function finish(id){
+  var sec=(Date.now()-timers[id])/1000;
+  pend={id:id,sec:sec};
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('이 브라우저에서는 카메라를 쓸 수 없어요');pend=null;return}
+  navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false}).then(function(st){
+    stream=st;var v=$('cam-v');v.srcObject=st;v.play();$('cam').classList.add('open');
+  }).catch(function(){pend=null;toast('카메라 권한을 허용해주세요')});
+}
+var stream=null;
+function closeCam(){if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}$('cam').classList.remove('open')}
+function cancelCam(){pend=null;closeCam()}
+function snap(){
+  var v=$('cam-v');if(!v.videoWidth||!pend)return;
+  var m=640,r=Math.min(1,m/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');
+  c.width=Math.round(v.videoWidth*r);c.height=Math.round(v.videoHeight*r);
+  c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+  var p=pend;pend=null;closeCam();
+  commit(p.id,p.sec,c.toDataURL('image/jpeg',.6));
+}
+function commit(id,sec,photo){
+  delete timers[id];saveTimers();
+  writeTask(id,{done:true,seconds:Math.round(sec),photo:photo,doneAt:new Date().toISOString()}).then(function(){toast('✅ 완료! 수고했어요')});
+}
+function undo(id){
+  ask('완료를 되돌릴까요?',function(){writeTask(id,{done:false,seconds:0,photo:'',doneAt:''})});
+}
+
+function autoSave(){
+  syncD();
+  var list=D.filter(function(t){return t.name.trim()}).map(function(t){return {id:t.id,emoji:t.emoji||'✅',name:t.name.trim()}});
+  if(!list.length)return;
+  S.tasks=list;if(DS.start)S.startDate=DS.start;S.reward100=(DS.r100||'').trim();S.reward85=(DS.r85||'').trim();
+  Object.keys(timers).forEach(function(k){if(!list.some(function(t){return t.id===k}))delete timers[k]});saveTimers();
+  db.collection('mychallenge').doc('settings').set(S).catch(function(){toast('저장 실패 · 연결을 확인해주세요')});
+}
+function saveSet(){
+  syncD();
+  if(!DS.start){toast('시작일을 선택해주세요');return}
+  var list=D.filter(function(t){return t.name.trim()}).map(function(t){return {id:t.id,emoji:t.emoji||'✅',name:t.name.trim()}});
+  if(!list.length){toast('항목 이름을 입력해주세요');return}
+  S.startDate=DS.start;S.tasks=list;S.reward100=DS.r100.trim();S.reward85=DS.r85.trim();
+  Object.keys(timers).forEach(function(k){if(!list.some(function(t){return t.id===k}))delete timers[k]});saveTimers();
+  db.collection('mychallenge').doc('settings').set(S).then(function(){toast('💾 저장했어요');tab='today';render(true)})
+    .catch(function(){toast('저장 실패 · 연결을 확인해주세요')});
+}
+
+function resetAll(){
+  ask('모든 챌린지 기록(완료 내역·인증 사진·집중 시간)을 삭제할까요?\n항목과 보상 설정은 유지돼요. 되돌릴 수 없어요.',function(){
+    db.collection('mychallenge_days').get().then(function(snap){
+      var b=db.batch();snap.forEach(function(d){b.delete(d.ref)});return b.commit();
+    }).then(function(){
+      days={};timers={};saveTimers();tab='today';render(true);toast('🗑 기록을 초기화했어요');
+    }).catch(function(){toast('초기화 실패 · 연결을 확인해주세요')});
+  });
+}
+
+// 실시간 동기화
+db.collection('mychallenge').doc('settings').onSnapshot(function(snap){
+  if(snap.exists){
+    var d=snap.data();
+    S.startDate=d.startDate||TODAY;S.reward100=d.reward100||'';S.reward85=d.reward85||'';
+    S.tasks=(d.tasks&&d.tasks.length)?d.tasks:DEF;
+  }else if(!ready){
+    S.startDate=TODAY;
+    db.collection('mychallenge').doc('settings').set(S);
+  }
+  ready=true;render();
+},function(){S.startDate=S.startDate||TODAY;render();toast('연결 실패 · Firestore 규칙을 확인해주세요')});
+
+db.collection('mychallenge_days').onSnapshot(function(snap){
+  days={};snap.forEach(function(d){days[d.id]=d.data()});render();
+});
+</script>
+</body>
+</html>
