@@ -111,6 +111,8 @@ nav span{display:block;font-size:1.3rem;margin-bottom:2px}
 .dc{width:32px;height:32px;border-radius:50%;background:#eef2f0;color:var(--mute);font-size:.78rem;font-weight:700;flex:none}
 .dc.on{background:var(--pine);color:#fff}
 .l3 .lnk{padding:4px 2px 4px 6px;font-size:.72rem}
+.seg{padding:7px 14px;border-radius:16px;background:#eef2f0;color:var(--mute);font-size:.78rem;font-weight:700}
+.seg.on{background:var(--pine);color:#fff}
 .toast{position:fixed;bottom:96px;left:50%;transform:translateX(-50%);background:#14302c;color:#fff;padding:9px 16px;border-radius:20px;font-size:.82rem;opacity:0;transition:opacity .25s;pointer-events:none}
 .toast.show{opacity:1}
 #dlg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:60;align-items:center;justify-content:center;padding:24px}
@@ -163,16 +165,21 @@ var TODAY=dk(new Date());
 function dayNo(){return S.startDate?Math.floor((parse(TODAY)-parse(S.startDate))/864e5)+1:0}
 function recOf(key,id){return ((days[key]||{}).tasks||{})[id]||{}}
 function dateAt(i){var d=parse(S.startDate);d.setDate(d.getDate()+i);return d}
-function sched(d){return S.tasks.filter(function(t){return !t.days||t.days.indexOf(d.getDay())>=0})}
-function totalOn(k){return sched(parse(k)).length}
-function doneCount(k){var c=0;sched(parse(k)).forEach(function(t){if(recOf(k,t.id).done)c++});return c}
+function wkOf(k){return Math.floor(Math.round((parse(k)-parse(S.startDate))/864e5)/7)}
+function wkDone(t,w){var c=0;for(var i=w*7;i<w*7+7;i++){if(recOf(dk(dateAt(i)),t.id).done)c++}return c}
+function dueToday(){var w=wkOf(TODAY),dw=parse(TODAY).getDay();return S.tasks.filter(function(t){return t.weekly?(wkDone(t,w)<t.weekly||recOf(TODAY,t.id).done):(!t.days||t.days.indexOf(dw)>=0)})}
+function dayTasks(k){var d=parse(k);return S.tasks.filter(function(t){return t.weekly?recOf(k,t.id).done:(!t.days||t.days.indexOf(d.getDay())>=0)})}
+function totalOn(k){return dayTasks(k).length}
+function doneCount(k){return dayTasks(k).filter(function(t){return recOf(k,t.id).done}).length}
 
 function stats(){
   var n=Math.min(Math.max(dayNo(),0),14),tot=0,done=0,perfect=0,sec=0,streak=0,i;
-  for(i=0;i<n;i++){
-    var k=dk(dateAt(i)),c=doneCount(k),t=totalOn(k);done+=c;tot+=t;if(t>0&&c===t)perfect++;
-    S.tasks.forEach(function(x){sec+=recOf(k,x.id).seconds||0});
-  }
+  S.tasks.forEach(function(t){
+    if(t.weekly){for(var w=0;w*7<n;w++){tot+=t.weekly;done+=Math.min(t.weekly,wkDone(t,w))}}
+    else for(i=0;i<n;i++){if(!t.days||t.days.indexOf(dateAt(i).getDay())>=0){tot++;if(recOf(dk(dateAt(i)),t.id).done)done++}}
+    for(i=0;i<n;i++)sec+=recOf(dk(dateAt(i)),t.id).seconds||0;
+  });
+  for(i=0;i<n;i++){var k=dk(dateAt(i)),t1=totalOn(k);if(t1>0&&doneCount(k)===t1)perfect++}
   for(i=n-1;i>=0;i--){
     var k2=dk(dateAt(i)),t2=totalOn(k2);if(t2===0)continue;
     var c2=doneCount(k2);
@@ -197,11 +204,11 @@ function head(){
 }
 
 function todayHtml(){
-  var h='',rid=runningId(),sc=sched(parse(TODAY));
+  var h='',rid=runningId(),sc=dueToday();
   if(!sc.length)return '<div class="rw"><b>오늘은 쉬는 날이에요</b> 설정에서 항목별 요일을 바꿀 수 있어요.</div>';
   sc.forEach(function(t){
     var r=recOf(TODAY,t.id),run=r.startedAt&&!r.done,tg=t.target||0,id=t.id;
-    h+='<div class="card'+(r.done?' done':'')+'"><div class="ch"><span>'+t.emoji+' '+esc(t.name)+(tg?' <small>목표 '+tg+'분</small>':'')+'</span><span class="stt">'+(r.done?'인증 완료':run?'진행 중':'미인증')+'</span></div>';
+    h+='<div class="card'+(r.done?' done':'')+'"><div class="ch"><span>'+t.emoji+' '+esc(t.name)+(tg?' <small>목표 '+tg+'분</small>':'')+(t.weekly?' <small>이번 주 '+wkDone(t,wkOf(TODAY))+'/'+t.weekly+'회</small>':'')+'</span><span class="stt">'+(r.done?'인증 완료':run?'진행 중':'미인증')+'</span></div>';
     if(r.done){
       h+='<div class="duo">'+(r.startPhoto?'<div><img class="thumb" src="'+r.startPhoto+'"><div class="sub">시작 인증</div></div>':'')+(r.photo?'<div><img class="thumb" src="'+r.photo+'"><div class="sub">완료 인증</div></div>':'')+'</div>'+
         '<div class="sub" style="margin-top:8px">총 '+fmt(r.seconds||0)+(tg?' · 목표 '+((r.seconds||0)>=tg*60?'달성 ✅':'미달'):'')+'</div>'+
@@ -234,6 +241,14 @@ function gridHtml(){
     h+='<div class="'+cls+'"><b>'+(i+1)+'</b>'+(d.getMonth()+1)+'/'+d.getDate()+'</div>';
   }
   h+='</div></div>';
+  var wl=S.tasks.filter(function(t){return t.weekly});
+  if(wl.length){
+    h+='<div class="card"><div class="ch">📆 주간 목표</div>'+wl.map(function(t){
+      var line=t.emoji+' '+esc(t.name)+' <small style="color:var(--mute)">(주 '+t.weekly+'회)</small><div class="sub">';
+      for(var w=0;w<2;w++){var c=w*7<n?wkDone(t,w):null;line+=(w?' · ':'')+(w+1)+'주차 '+(c===null?'-':c+'/'+t.weekly+(c>=t.weekly?' ✅':''))}
+      return '<div style="margin-top:8px">'+line+'</div></div>';
+    }).join('')+'</div>';
+  }
   var r=s.pct>=100?S.reward100:s.pct>=85?S.reward85:'';
   h+='<div class="rw">'+(r?'지금 기준 보상: <b>'+esc(r)+'</b>':'100%면 <b>'+esc(S.reward100||'보상 미설정')+'</b>, 85% 이상이면 <b>'+esc(S.reward85||'보상 미설정')+'</b>')+'</div>';
   return h;
@@ -242,7 +257,7 @@ function gridHtml(){
 var D=[],DS={};
 function openSet(){D=JSON.parse(JSON.stringify(S.tasks));DS={start:S.startDate,r100:S.reward100,r85:S.reward85}}
 function syncD(){
-  D=D.map(function(t,i){var e=$('f-e'+i),n=$('f-t'+i);var m=$('f-m'+i);return {id:t.id,emoji:e?e.value.trim():t.emoji,name:n?n.value:t.name,target:m?(parseInt(m.value)||0):(t.target||0),days:t.days}});
+  D=D.map(function(t,i){var e=$('f-e'+i),n=$('f-t'+i);var m=$('f-m'+i);return {id:t.id,emoji:e?e.value.trim():t.emoji,name:n?n.value:t.name,target:m?(parseInt(m.value)||0):(t.target||0),days:t.days,weekly:t.weekly}});
   if($('f-start')){DS.start=$('f-start').value;DS.r100=$('f-r100').value;DS.r85=$('f-r85').value}
 }
 function addT(){syncD();if(D.length>=8){toast('항목은 최대 8개예요');return}D.push({id:'t'+Date.now().toString(36),emoji:'⭐',name:''});render(true)}
@@ -256,10 +271,17 @@ function mv(i,d){syncD();var j=i+d;if(j<0||j>=D.length)return;var t=D[i];D[i]=D[
 function endOf(v){if(!v)return '';var d=parse(v);d.setDate(d.getDate()+13);return d.getFullYear()+'. '+(d.getMonth()+1)+'. '+d.getDate()+'.'}
 function endDisp(){$('f-end').value=endOf($('f-start').value)}
 function dayRow(t,i){
-  var h='<div class="l3">';
+  var h='<div class="l3"><button class="seg'+(t.weekly?'':' on')+'" onclick="modeT('+i+',0)">요일 고정</button><button class="seg'+(t.weekly?' on':'')+'" onclick="modeT('+i+',3)">주 N회</button></div><div class="l3">';
+  if(t.weekly){
+    h+='<span class="mt">주</span>';
+    for(var n=1;n<=7;n++)h+='<button class="dc'+(t.weekly===n?' on':'')+'" onclick="weekT('+i+','+n+')">'+n+'</button>';
+    return h+'<span class="mt">회</span></div>';
+  }
   ['일','월','화','수','목','금','토'].forEach(function(n,d){h+='<button class="dc'+((!t.days||t.days.indexOf(d)>=0)?' on':'')+'" onclick="dayT('+i+','+d+')">'+n+'</button>'});
   return h+'<button class="lnk" style="margin-left:auto" onclick="dayP('+i+',\'wk\')">평일</button><button class="lnk" onclick="dayP('+i+',\'we\')">주말</button><button class="lnk" onclick="dayP('+i+',\'all\')">매일</button></div>';
 }
+function modeT(i,v){syncD();D[i].weekly=v;render(true);autoSave()}
+function weekT(i,n){syncD();D[i].weekly=n;render(true);autoSave()}
 function dayT(i,d){
   syncD();var a=(D[i].days||[0,1,2,3,4,5,6]).slice(),x=a.indexOf(d);
   if(x>=0){if(a.length<=1){toast('요일은 최소 1개 필요해요');return}a.splice(x,1)}else a.push(d);
@@ -353,7 +375,7 @@ function undo(id){
 
 function autoSave(){
   syncD();
-  var list=D.filter(function(t){return t.name.trim()}).map(function(t){return {id:t.id,emoji:t.emoji||'✅',name:t.name.trim(),target:Math.min(600,Math.max(0,t.target||0)),days:(t.days&&t.days.length?t.days:[0,1,2,3,4,5,6])}});
+  var list=D.filter(function(t){return t.name.trim()}).map(function(t){return {id:t.id,emoji:t.emoji||'✅',name:t.name.trim(),target:Math.min(600,Math.max(0,t.target||0)),days:(t.days&&t.days.length?t.days:[0,1,2,3,4,5,6]),weekly:Math.min(7,t.weekly||0)}});
   if(!list.length)return;
   S.tasks=list;if(DS.start)S.startDate=DS.start;S.reward100=(DS.r100||'').trim();S.reward85=(DS.r85||'').trim();
   Object.keys(timers).forEach(function(k){if(!list.some(function(t){return t.id===k}))delete timers[k]});saveTimers();
@@ -362,7 +384,7 @@ function autoSave(){
 function saveSet(){
   syncD();
   if(!DS.start){toast('시작일을 선택해주세요');return}
-  var list=D.filter(function(t){return t.name.trim()}).map(function(t){return {id:t.id,emoji:t.emoji||'✅',name:t.name.trim(),target:Math.min(600,Math.max(0,t.target||0)),days:(t.days&&t.days.length?t.days:[0,1,2,3,4,5,6])}});
+  var list=D.filter(function(t){return t.name.trim()}).map(function(t){return {id:t.id,emoji:t.emoji||'✅',name:t.name.trim(),target:Math.min(600,Math.max(0,t.target||0)),days:(t.days&&t.days.length?t.days:[0,1,2,3,4,5,6]),weekly:Math.min(7,t.weekly||0)}});
   if(!list.length){toast('항목 이름을 입력해주세요');return}
   S.startDate=DS.start;S.tasks=list;S.reward100=DS.r100.trim();S.reward85=DS.r85.trim();
   Object.keys(timers).forEach(function(k){if(!list.some(function(t){return t.id===k}))delete timers[k]});saveTimers();
