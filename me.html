@@ -83,6 +83,34 @@ nav span{display:block;font-size:1.3rem;margin-bottom:2px}
 .trow input[type=text].em{flex:none;width:52px;text-align:center;font-size:1.2rem;padding:8px 4px}
 .ic{flex:none;width:34px;border-radius:9px;background:#e3eeea;color:var(--pine);font-size:.8rem}
 .ic.del{background:#f6e3e1}
+.ch{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:10px}
+.ch small{font-weight:500;color:var(--mute);font-size:.72rem}
+.stt{font-size:.78rem;color:var(--mute);font-weight:500}
+.tri{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:stretch}
+.pb{border-radius:12px;padding:14px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:1.5rem;font-weight:700;overflow:hidden}
+.pb span{font-size:.74rem}
+.pb.go{background:#dff5e8;color:#16623f}
+.pb.end{background:#fdeaea;color:#a03a3a}
+.pb.end:disabled{opacity:.45}
+.pb.off{background:#eef2f0;color:var(--mute);opacity:.6}
+.pb.ok{background:#e6f4ee;color:var(--ok)}
+.pb.ok img{width:100%;height:46px;object-fit:cover;border-radius:8px}
+.tm{background:#14302c;color:var(--sun);font-family:'Gmarket Sans';border-radius:12px;padding:0 10px;display:flex;align-items:center;justify-content:center;font-size:1rem;min-width:84px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.duo .thumb{margin-top:0;height:120px}
+.trow{display:block;padding:10px;border:1.5px solid var(--line);border-radius:12px;margin-bottom:10px}
+.l1,.l2{display:flex;gap:6px;align-items:center}
+.l2{margin-top:8px;justify-content:space-between}
+.l2>span:last-child{display:flex;gap:6px}
+.mt{font-size:.82rem;color:var(--mute)}
+.mi{width:70px;padding:8px;border:1.5px solid var(--line);border-radius:10px;font:inherit;text-align:center;background:#fbfdfc}
+.prow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;font-size:.9rem}
+.prow input[type=text],.prow input[type=date]{width:58%;text-align:center}
+#f-end{background:#eef2f0;color:var(--mute)}
+.l3{display:flex;gap:4px;align-items:center;margin-top:8px}
+.dc{width:32px;height:32px;border-radius:50%;background:#eef2f0;color:var(--mute);font-size:.78rem;font-weight:700;flex:none}
+.dc.on{background:var(--pine);color:#fff}
+.l3 .lnk{padding:4px 2px 4px 6px;font-size:.72rem}
 .toast{position:fixed;bottom:96px;left:50%;transform:translateX(-50%);background:#14302c;color:#fff;padding:9px 16px;border-radius:20px;font-size:.82rem;opacity:0;transition:opacity .25s;pointer-events:none}
 .toast.show{opacity:1}
 #dlg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:60;align-items:center;justify-content:center;padding:24px}
@@ -135,19 +163,22 @@ var TODAY=dk(new Date());
 function dayNo(){return S.startDate?Math.floor((parse(TODAY)-parse(S.startDate))/864e5)+1:0}
 function recOf(key,id){return ((days[key]||{}).tasks||{})[id]||{}}
 function dateAt(i){var d=parse(S.startDate);d.setDate(d.getDate()+i);return d}
-function doneCount(key){var c=0;S.tasks.forEach(function(t){if(recOf(key,t.id).done)c++});return c}
+function sched(d){return S.tasks.filter(function(t){return !t.days||t.days.indexOf(d.getDay())>=0})}
+function totalOn(k){return sched(parse(k)).length}
+function doneCount(k){var c=0;sched(parse(k)).forEach(function(t){if(recOf(k,t.id).done)c++});return c}
 
 function stats(){
-  var n=Math.min(Math.max(dayNo(),0),14),tot=S.tasks.length,done=0,perfect=0,sec=0,streak=0,i;
+  var n=Math.min(Math.max(dayNo(),0),14),tot=0,done=0,perfect=0,sec=0,streak=0,i;
   for(i=0;i<n;i++){
-    var k=dk(dateAt(i)),c=doneCount(k);done+=c;if(c===tot)perfect++;
-    S.tasks.forEach(function(t){sec+=recOf(k,t.id).seconds||0});
+    var k=dk(dateAt(i)),c=doneCount(k),t=totalOn(k);done+=c;tot+=t;if(t>0&&c===t)perfect++;
+    S.tasks.forEach(function(x){sec+=recOf(k,x.id).seconds||0});
   }
   for(i=n-1;i>=0;i--){
-    var c2=doneCount(dk(dateAt(i)));
-    if(c2===tot)streak++;else if(i===n-1&&dk(dateAt(i))===TODAY)continue;else break;
+    var k2=dk(dateAt(i)),t2=totalOn(k2);if(t2===0)continue;
+    var c2=doneCount(k2);
+    if(c2===t2)streak++;else if(i===n-1&&k2===TODAY)continue;else break;
   }
-  return {n:n,pct:n?Math.round(done/(n*tot)*100):0,perfect:perfect,min:Math.round(sec/60),streak:streak};
+  return {n:n,pct:tot?Math.round(done/tot*100):0,perfect:perfect,min:Math.round(sec/60),streak:streak};
 }
 
 function head(){
@@ -158,7 +189,7 @@ function head(){
   var h='';
   for(var i=0;i<14;i++){
     var k=S.startDate?dk(dateAt(i)):'',c=k?doneCount(k):0,cls='';
-    if(k&&i<s.n){cls=c===S.tasks.length?'full':c>0?'part':''}
+    if(k&&i<s.n){cls=(totalOn(k)>0&&c===totalOn(k))?'full':c>0?'part':''}
     if(i+1===n)cls+=' now';
     h+='<i class="'+cls+'"></i>';
   }
@@ -166,24 +197,27 @@ function head(){
 }
 
 function todayHtml(){
-  var h='',rid=runningId();
-  S.tasks.forEach(function(t){
-    var r=recOf(TODAY,t.id),run=timers[t.id];
+  var h='',rid=runningId(),sc=sched(parse(TODAY));
+  if(!sc.length)return '<div class="rw"><b>오늘은 쉬는 날이에요</b> 설정에서 항목별 요일을 바꿀 수 있어요.</div>';
+  sc.forEach(function(t){
+    var r=recOf(TODAY,t.id),run=r.startedAt&&!r.done,tg=t.target||0,id=t.id;
+    h+='<div class="card'+(r.done?' done':'')+'"><div class="ch"><span>'+t.emoji+' '+esc(t.name)+(tg?' <small>목표 '+tg+'분</small>':'')+'</span><span class="stt">'+(r.done?'인증 완료':run?'진행 중':'미인증')+'</span></div>';
     if(r.done){
-      h+='<div class="card done"><div class="row"><div class="emo">'+t.emoji+'</div><div class="nm">'+esc(t.name)+'<div class="sub">완료 · '+(r.seconds?fmt(r.seconds):'타이머 없이 체크')+'</div></div><div style="font-size:1.4rem">✅</div></div>'+
-        (r.photo?'<img class="thumb" src="'+r.photo+'">':'')+
-        '<button class="lnk" onclick="undo(\''+t.id+'\')">되돌리기</button></div>';
-    }else if(run){
-      h+='<div class="card"><div class="row"><div class="emo">'+t.emoji+'</div><div class="nm">'+esc(t.name)+'<div class="sub">진행 중</div></div></div>'+
-        '<div class="timer" data-t="'+t.id+'">00:00:00</div>'+
-        '<div class="btns"><button class="b sun" onclick="finish(\''+t.id+'\')">📸 완료 인증 (촬영)</button></div></div>';
+      h+='<div class="duo">'+(r.startPhoto?'<div><img class="thumb" src="'+r.startPhoto+'"><div class="sub">시작 인증</div></div>':'')+(r.photo?'<div><img class="thumb" src="'+r.photo+'"><div class="sub">완료 인증</div></div>':'')+'</div>'+
+        '<div class="sub" style="margin-top:8px">총 '+fmt(r.seconds||0)+(tg?' · 목표 '+((r.seconds||0)>=tg*60?'달성 ✅':'미달'):'')+'</div>'+
+        '<button class="lnk" onclick="undo(\''+id+'\')">되돌리기</button>';
     }else{
-      h+='<div class="card"><div class="row"><div class="emo">'+t.emoji+'</div><div class="nm">'+esc(t.name)+'<div class="sub">아직 시작 전</div></div></div>'+
-        '<div class="btns">'+(rid?'<button class="b alt" disabled style="opacity:.55">다른 항목 진행 중</button>':'<button class="b" onclick="start(\''+t.id+'\')">▶ 시작</button>')+'</div></div>';
+      h+='<div class="tri">'+
+        (run?'<div class="pb ok">'+(r.startPhoto?'<img src="'+r.startPhoto+'">':'')+'<span>시작 완료 ✅</span></div>'
+            :rid?'<button class="pb off" disabled>📸<span>대기 중</span></button>'
+            :'<button class="pb go" onclick="start(\''+id+'\')">📸<span>시작 인증</span></button>')+
+        '<div class="tm" data-t="'+id+'">00:00</div>'+
+        '<button class="pb end" data-f="'+id+'"'+(run?'':' disabled')+' onclick="finish(\''+id+'\')">📸<span>완료 인증</span></button></div>'+
+        (run?'<button class="lnk" onclick="cancelRun(\''+id+'\')">진행 취소</button>':'');
     }
+    h+='</div>';
   });
-  var c=doneCount(TODAY);
-  if(c===S.tasks.length)h+='<div class="rw"><b>오늘 '+S.tasks.length+'개 모두 완료!</b> 내일도 이어가요.</div>';
+  if(doneCount(TODAY)===sc.length)h+='<div class="rw"><b>오늘 '+sc.length+'개 모두 완료!</b> 내일도 이어가요.</div>';
   return h;
 }
 
@@ -196,7 +230,7 @@ function gridHtml(){
   h+='<div class="card"><div class="grid">';
   for(var i=0;i<14;i++){
     var d=dateAt(i),k=dk(d),c=doneCount(k),cls='cell';
-    if(i+1>n)cls+=' fut';else if(c===S.tasks.length)cls+=' full';else if(c>0)cls+=' part';else if(i+1<n)cls+=' miss';
+    var tt=totalOn(k);if(i+1>n||tt===0)cls+=' fut';else if(c===tt)cls+=' full';else if(c>0)cls+=' part';else if(i+1<n)cls+=' miss';
     h+='<div class="'+cls+'"><b>'+(i+1)+'</b>'+(d.getMonth()+1)+'/'+d.getDate()+'</div>';
   }
   h+='</div></div>';
@@ -208,7 +242,7 @@ function gridHtml(){
 var D=[],DS={};
 function openSet(){D=JSON.parse(JSON.stringify(S.tasks));DS={start:S.startDate,r100:S.reward100,r85:S.reward85}}
 function syncD(){
-  D=D.map(function(t,i){var e=$('f-e'+i),n=$('f-t'+i);return {id:t.id,emoji:e?e.value.trim():t.emoji,name:n?n.value:t.name}});
+  D=D.map(function(t,i){var e=$('f-e'+i),n=$('f-t'+i);var m=$('f-m'+i);return {id:t.id,emoji:e?e.value.trim():t.emoji,name:n?n.value:t.name,target:m?(parseInt(m.value)||0):(t.target||0),days:t.days}});
   if($('f-start')){DS.start=$('f-start').value;DS.r100=$('f-r100').value;DS.r85=$('f-r85').value}
 }
 function addT(){syncD();if(D.length>=8){toast('항목은 최대 8개예요');return}D.push({id:'t'+Date.now().toString(36),emoji:'⭐',name:''});render(true)}
@@ -219,14 +253,30 @@ function delT(i){
   });
 }
 function mv(i,d){syncD();var j=i+d;if(j<0||j>=D.length)return;var t=D[i];D[i]=D[j];D[j]=t;render(true);autoSave()}
+function endOf(v){if(!v)return '';var d=parse(v);d.setDate(d.getDate()+13);return d.getFullYear()+'. '+(d.getMonth()+1)+'. '+d.getDate()+'.'}
+function endDisp(){$('f-end').value=endOf($('f-start').value)}
+function dayRow(t,i){
+  var h='<div class="l3">';
+  ['일','월','화','수','목','금','토'].forEach(function(n,d){h+='<button class="dc'+((!t.days||t.days.indexOf(d)>=0)?' on':'')+'" onclick="dayT('+i+','+d+')">'+n+'</button>'});
+  return h+'<button class="lnk" style="margin-left:auto" onclick="dayP('+i+',\'wk\')">평일</button><button class="lnk" onclick="dayP('+i+',\'we\')">주말</button><button class="lnk" onclick="dayP('+i+',\'all\')">매일</button></div>';
+}
+function dayT(i,d){
+  syncD();var a=(D[i].days||[0,1,2,3,4,5,6]).slice(),x=a.indexOf(d);
+  if(x>=0){if(a.length<=1){toast('요일은 최소 1개 필요해요');return}a.splice(x,1)}else a.push(d);
+  D[i].days=a;render(true);autoSave();
+}
+function dayP(i,k){syncD();D[i].days=k==='wk'?[1,2,3,4,5]:k==='we'?[0,6]:[0,1,2,3,4,5,6];render(true);autoSave()}
 function setHtml(){
-  var h='<div class="card"><label style="margin-top:0">시작일 (14일간 진행)</label><input type="date" id="f-start" onchange="autoSave()" value="'+DS.start+'">'+
-    '<label>매일 할 일 (이모지 · 이름)</label>';
+  var h='<div class="card"><div class="ch" style="margin-bottom:0">📅 챌린지 기간</div>'+
+    '<div class="prow"><span>시작일</span><input type="date" id="f-start" onchange="endDisp();autoSave()" value="'+DS.start+'"></div>'+
+    '<div class="prow"><span>종료일 (14일째)</span><input type="text" id="f-end" readonly value="'+endOf(DS.start)+'"></div></div>'+
+    '<div class="card">'+
+    '<label>매일 할 일 (이모지 · 이름 · 목표 시간)</label><div class="sub" style="margin:-2px 0 8px">목표 시간을 채워야 완료 인증이 열려요. 0이거나 비우면 제한 없어요.</div>';
   D.forEach(function(t,i){
-    h+='<div class="trow"><input type="text" class="em" id="f-e'+i+'" onchange="autoSave()" value="'+esc(t.emoji)+'" maxlength="4">'+
-      '<input type="text" id="f-t'+i+'" onchange="autoSave()" value="'+esc(t.name)+'" maxlength="24" placeholder="항목 이름">'+
-      '<button class="ic" onclick="mv('+i+',-1)">▲</button><button class="ic" onclick="mv('+i+',1)">▼</button>'+
-      '<button class="ic del" onclick="delT('+i+')">🗑</button></div>';
+    h+='<div class="trow"><div class="l1"><input type="text" class="em" id="f-e'+i+'" onchange="autoSave()" value="'+esc(t.emoji)+'" maxlength="4">'+
+      '<input type="text" id="f-t'+i+'" onchange="autoSave()" value="'+esc(t.name)+'" maxlength="24" placeholder="항목 이름"></div>'+
+      '<div class="l2"><span class="mt">목표 <input type="number" inputmode="numeric" min="0" max="600" class="mi" id="f-m'+i+'" onchange="autoSave()" value="'+(t.target||'')+'" placeholder="0"> 분</span>'+
+      '<span><button class="ic" onclick="mv('+i+',-1)">▲</button><button class="ic" onclick="mv('+i+',1)">▼</button><button class="ic del" onclick="delT('+i+')">🗑</button></span></div>'+dayRow(t,i)+'</div>';
   });
   h+='<button class="b alt" style="width:100%;margin-top:6px" onclick="addT()">+ 항목 추가</button>'+
     '<label>보상 · 100% 달성</label><input type="text" id="f-r100" onchange="autoSave()" value="'+esc(DS.r100)+'" maxlength="40" placeholder="예: 갖고 싶던 책 사기">'+
@@ -247,9 +297,13 @@ function render(force){
 document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){tab=b.dataset.t;if(tab==='set')openSet();render(true)}});
 
 function tick(){
-  document.querySelectorAll('[data-t]').forEach(function(el){
-    if(el.tagName==='BUTTON')return;
-    var st=timers[el.dataset.t];if(st)el.textContent=fmt((Date.now()-st)/1000);
+  document.querySelectorAll('.tm[data-t]').forEach(function(el){
+    var r=recOf(TODAY,el.dataset.t);if(r.startedAt&&!r.done)el.textContent=fmt((Date.now()-Date.parse(r.startedAt))/1000);
+  });
+  document.querySelectorAll('button[data-f]').forEach(function(b){
+    var id=b.dataset.f,r=recOf(TODAY,id);if(!(r.startedAt&&!r.done))return;
+    var t=S.tasks.filter(function(x){return x.id===id})[0],need=((t&&t.target)||0)*60-(Date.now()-Date.parse(r.startedAt))/1000;
+    b.disabled=need>0;b.querySelector('span').textContent=need>0?Math.ceil(need/60)+'분 남음':'완료 인증';
   });
 }
 setInterval(tick,1000);
@@ -259,19 +313,20 @@ function writeTask(id,obj){
   var p={tasks:{}};p.tasks[id]=obj;
   return db.collection('mychallenge_days').doc(TODAY).set(p,{merge:true}).catch(function(){toast('저장 실패 · 연결을 확인해주세요')});
 }
-function runningId(){for(var k in timers){if(S.tasks.some(function(t){return t.id===k})&&!recOf(TODAY,k).done)return k}return null}
+function runningId(){var r=null;S.tasks.forEach(function(t){var x=recOf(TODAY,t.id);if(x.startedAt&&!x.done)r=t.id});return r}
 function start(id){
   if(runningId()){toast('진행 중인 항목을 먼저 완료해주세요');return}
-  timers[id]=Date.now();saveTimers();render();
+  openCam('start',id);
 }
-function finish(id){
-  var sec=(Date.now()-timers[id])/1000;
-  pend={id:id,sec:sec};
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('이 브라우저에서는 카메라를 쓸 수 없어요');pend=null;return}
+function openCam(mode,id){
+  pend={mode:mode,id:id};
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){pend=null;toast('이 브라우저에서는 카메라를 쓸 수 없어요');return}
   navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false}).then(function(st){
     stream=st;var v=$('cam-v');v.srcObject=st;v.play();$('cam').classList.add('open');
   }).catch(function(){pend=null;toast('카메라 권한을 허용해주세요')});
 }
+function cancelRun(id){ask('진행 중인 항목을 취소할까요?\n시작 사진과 시간이 지워져요.',function(){writeTask(id,{startedAt:'',startPhoto:''})})}
+function finish(id){openCam('end',id)}
 var stream=null;
 function closeCam(){if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}$('cam').classList.remove('open')}
 function cancelCam(){pend=null;closeCam()}
@@ -280,20 +335,25 @@ function snap(){
   var m=640,r=Math.min(1,m/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');
   c.width=Math.round(v.videoWidth*r);c.height=Math.round(v.videoHeight*r);
   c.getContext('2d').drawImage(v,0,0,c.width,c.height);
-  var p=pend;pend=null;closeCam();
-  commit(p.id,p.sec,c.toDataURL('image/jpeg',.6));
+  var p=pend,ph=c.toDataURL('image/jpeg',.6);pend=null;closeCam();
+  if(p.mode==='start'){
+    writeTask(p.id,{startedAt:new Date().toISOString(),startPhoto:ph,done:false}).then(function(){toast('▶ 시작! 집중해요')});
+  }else{
+    var st=recOf(TODAY,p.id).startedAt,sec=st?(Date.now()-Date.parse(st))/1000:0;
+    writeTask(p.id,{done:true,seconds:Math.round(sec),photo:ph,doneAt:new Date().toISOString()}).then(function(){toast('✅ 인증 완료! 수고했어요')});
+  }
 }
 function commit(id,sec,photo){
   delete timers[id];saveTimers();
   writeTask(id,{done:true,seconds:Math.round(sec),photo:photo,doneAt:new Date().toISOString()}).then(function(){toast('✅ 완료! 수고했어요')});
 }
 function undo(id){
-  ask('완료를 되돌릴까요?',function(){writeTask(id,{done:false,seconds:0,photo:'',doneAt:''})});
+  ask('완료를 되돌릴까요?',function(){writeTask(id,{done:false,seconds:0,photo:'',startPhoto:'',startedAt:'',doneAt:''})});
 }
 
 function autoSave(){
   syncD();
-  var list=D.filter(function(t){return t.name.trim()}).map(function(t){return {id:t.id,emoji:t.emoji||'✅',name:t.name.trim()}});
+  var list=D.filter(function(t){return t.name.trim()}).map(function(t){return {id:t.id,emoji:t.emoji||'✅',name:t.name.trim(),target:Math.min(600,Math.max(0,t.target||0)),days:(t.days&&t.days.length?t.days:[0,1,2,3,4,5,6])}});
   if(!list.length)return;
   S.tasks=list;if(DS.start)S.startDate=DS.start;S.reward100=(DS.r100||'').trim();S.reward85=(DS.r85||'').trim();
   Object.keys(timers).forEach(function(k){if(!list.some(function(t){return t.id===k}))delete timers[k]});saveTimers();
@@ -302,7 +362,7 @@ function autoSave(){
 function saveSet(){
   syncD();
   if(!DS.start){toast('시작일을 선택해주세요');return}
-  var list=D.filter(function(t){return t.name.trim()}).map(function(t){return {id:t.id,emoji:t.emoji||'✅',name:t.name.trim()}});
+  var list=D.filter(function(t){return t.name.trim()}).map(function(t){return {id:t.id,emoji:t.emoji||'✅',name:t.name.trim(),target:Math.min(600,Math.max(0,t.target||0)),days:(t.days&&t.days.length?t.days:[0,1,2,3,4,5,6])}});
   if(!list.length){toast('항목 이름을 입력해주세요');return}
   S.startDate=DS.start;S.tasks=list;S.reward100=DS.r100.trim();S.reward85=DS.r85.trim();
   Object.keys(timers).forEach(function(k){if(!list.some(function(t){return t.id===k}))delete timers[k]});saveTimers();
